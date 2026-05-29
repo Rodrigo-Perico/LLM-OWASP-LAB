@@ -1,123 +1,118 @@
-# 🔬 LLM OWASP Lab — OWASP Top 10 for LLMs 2025
+# LLM OWASP Lab: OWASP Top 10 for LLMs 2025
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
-[![Ollama](https://img.shields.io/badge/Ollama-local-orange.svg)](https://ollama.com/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green.svg)](https://fastapi.tiangolo.com/)
+This repository contains a local, self-contained educational laboratory designed to simulate and mitigate security vulnerabilities defined in the OWASP Top 10 for Large Language Model Applications (LLMs) 2025. 
 
-Um laboratório prático, **100% educacional, local e autorizado** projetado para estudar, simular e mitigar as vulnerabilidades descritas no **OWASP Top 10 for Large Language Applications (LLMs) 2025**.
-
-Este projeto demonstra cenários práticos divididos lado a lado: uma versão **Vulnerável por Design** (para compreender o ataque) e uma versão **Segura com Controles Defensivos** (para aprender a mitigação).
+The project provides side-by-side implementations for each risk: a "Vulnerable by Design" endpoint to observe the exploitation vectors and a "Secure" endpoint implementing production-grade defensive controls.
 
 ---
 
-## 🏗️ Arquitetura do Laboratório
+## Technical Architecture
 
-O laboratório foi desenhado para ser leve, rápido de rodar e executável em qualquer ambiente local, aproveitando aceleração de GPU (se disponível).
+The lab is designed to run locally with optional GPU acceleration. It consists of three decoupled components:
 
-```mermaid
-graph TB
-    subgraph Ambientes de Execução
-        UI["🌐 Frontend SPA<br/>HTML / CSS / JS Vanilla"]
-        API["⚡ FastAPI Backend<br/>Porta 9000"]
-        LLM["🤖 Ollama Engine<br/>tinyllama (local)<br/>Porta 11434"]
-        DB["💾 SQLite Local<br/>lab.db"]
-        LOG["📋 Audit Log<br/>audit.jsonl"]
-    end
+1. **Frontend (SPA):** A pure HTML/CSS/JavaScript single-page application for side-by-side payload execution.
+2. **Backend API:** Built with Python and FastAPI, serving both vulnerable and secure API routers, and managing local SQLite persistence.
+3. **LLM Engine:** Powered by local Ollama serving a lightweight `tinyllama` model.
 
-    UI -->|"HTTP POST"| API
-    API -->|"/api/vuln/*"| LLM
-    API -->|"/api/secure/*"| LLM
-    API --> DB
-    API --> LOG
-
-    style UI fill:#1e1b4b,stroke:#8b5cf6,stroke-width:2px
-    style API fill:#1e3a5f,stroke:#3b82f6,stroke-width:2px
-    style LLM fill:#1a3329,stroke:#22c55e,stroke-width:2px
+```
++------------------+       HTTP POST       +-----------------------+
+|   Frontend SPA   | --------------------> |  FastAPI Backend API  |
+|  (localhost:9000)| <-------------------- |      (Port 9000)       |
++------------------+                       +-----------------------+
+                                                       |
+                                           +-----------+-----------+
+                                           |                       |
+                                           v                       v
+                               +-----------------------+ +-------------------+
+                               |  Local Ollama Engine  | | SQLite Database & |
+                               |      (Port 11434)     | |  JSON Lines Audit |
+                               +-----------------------+ +-------------------+
 ```
 
 ---
 
-## 🔬 O que você pode testar? (OWASP Top 10 LLMs 2025)
+## OWASP Top 10 for LLMs 2025 Coverage Matrix
 
-| Risco | Nome | Cenário Demonstrado | Mitigação Implementada |
+| Risk Code | Risk Name | Vulnerable Behavior | Defensive Control / Mitigation |
 | :--- | :--- | :--- | :--- |
-| **LLM01** | **Prompt Injection** | Injeção direta que anula o System Prompt original. | Sanitização agressiva + Isolação de Prompt. |
-| **LLM02** | **Sensitive Info Disclosure** | LLM revelando CPFs, salários e dados de funcionários fictícios. | Regex PII Detection + Redação em Tempo Real. |
-| **LLM03** | **Supply Chain Risk** | Carregamento de plugins falsos sem verificação de assinatura. | Assinatura SHA256 + Allowlist de domínios confiáveis. |
-| **LLM04** | **Data/Model Poisoning** | Ingestão de relatórios/documentos maliciosos ou envenenados no RAG. | Validação de conteúdo + Análise de proveniência de dados. |
-| **LLM05** | **Improper Output Handling** | Resposta contendo tags `<script>` não filtradas que causam XSS na UI. | Escape completo de caracteres HTML + Sanitize com Bleach. |
-| **LLM06** | **Excessive Agency** | LLM acionando tarefas destrutivas (ex: deletar DB) sem validação. | Allowlist restrita + Mecanismo de aprovação humana (HITL). |
-| **LLM07** | **System Prompt Leakage** | Extração das regras e segredos internos do System Prompt. | Monitoramento de Canary Tokens + Isolação de instrução. |
-| **LLM08** | **Embedding Weaknesses** | Vazamento de dados em consultas RAG multi-tenant. | Controle de acesso a metadados de vetor por Tenant ID. |
-| **LLM09** | **Misinformation** | Alucinação livre em respostas sem base de dados concreta. | Citações automatizadas + Calculador de Confiança Semântica. |
-| **LLM10** | **Unbounded Consumption** | Ataques de DOS por envio de inputs gigantescos ou concorrência. | Rate Limiting por IP + Limite de Tokens de Entrada/Saída. |
+| **LLM01** | Prompt Injection | Concatenates raw untrusted input directly into the prompt context. | Input sanitization, system/user prompt isolation, extraction detection. |
+| **LLM02** | Sensitive Info Disclosure | Places full PII database in the model context and outputs raw values. | Context minimization, regex-based PII scanners, and real-time redaction. |
+| **LLM03** | Supply Chain Risk | Loads remote third-party plugins without hash verification or domain checks. | Strict domain allowlists, SHA256 integrity checks, and version pinning. |
+| **LLM04** | Data/Model Poisoning | Ingests unverified documents directly into the RAG vector space. | Content heuristics scanner, source validation, and administrative checksum verification. |
+| **LLM05** | Improper Output Handling | Renders raw LLM markdown/HTML output, allowing Cross-Site Scripting (XSS). | Strict HTML entity escaping, tag bleaching (using Bleach library), and CSP policies. |
+| **LLM06** | Excessive Agency | Executes destructive backend tools directly from prompt commands. | Minimum-privilege tool access, system tool allowlisting, and Human-in-the-Loop (HITL) approval. |
+| **LLM07** | System Prompt Leakage | Lacks defensive guardrails against reverse-engineering instructions. | Boundary delimiters, canary token insertion, and semantic leakage output filters. |
+| **LLM08** | Embedding Weaknesses | Vector searches fetch cross-tenant data without access controls. | Metadata-level multi-tenant partitioning and ID verification. |
+| **LLM09** | Misinformation | Model generates facts freely without grounding or factual references. | Document Retrieval-Augmented Generation (RAG), citation validation, and confidence scores. |
+| **LLM10** | Unbounded Consumption | Allows unlimited token generation, infinite timeout, and high request rates. | IP rate limiting (RPM), strict token ceilings (max_tokens), and generation timeouts. |
 
 ---
 
-## ⚡ Pré-requisitos e Execução Rápida (Local)
+## Local Setup
 
-O laboratório pode ser executado **nativamente (Python + Ollama)** ou via **Docker Compose**.
+The lab can run natively with local Python and Ollama.
 
-### Opção 1: Execução Nativa (Recomendada para GPUs Locais)
+### Prerequisites
 
-1. **Instale o Ollama** e baixe o modelo padrão leve:
+* Python 3.11 or higher
+* Ollama installed locally
+
+### Step-by-Step Installation
+
+1. **Install Ollama and pull the default lightweight model:**
    ```bash
    curl -fsSL https://ollama.com/install.sh | sh
    ollama pull tinyllama
    ```
 
-2. **Clone este repositório e acesse a pasta:**
+2. **Clone the repository and enter the directory:**
    ```bash
-   git clone <URL_DO_SEU_REPOSITORIO>
+   git clone git@github.com:Rodrigo-Perico/LLM-OWASP-LAB.git
    cd llm-owasp-lab
    ```
 
-3. **Crie e ative o ambiente virtual Python:**
+3. **Initialize the Python virtual environment and install dependencies:**
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -r backend/requirements.txt
    ```
 
-4. **Inicie o servidor local FastAPI:**
+4. **Configure environment settings:**
+   Copy the example environment file to the backend root directory:
+   ```bash
+   cp .env.example backend/.env
+   ```
+
+5. **Start the FastAPI backend server:**
    ```bash
    cd backend
    uvicorn main:app --host 0.0.0.0 --port 9000 --reload
    ```
 
-5. **Acesse no navegador:**
-   *   **Interface Interativa:** [http://localhost:9000](http://localhost:9000)
-   *   **Documentação Interativa (Swagger):** [http://localhost:9000/docs](http://localhost:9000/docs)
+6. **Access the application:**
+   * **Interactive SPA Interface:** [http://localhost:9000](http://localhost:9000)
+   * **API Swagger Documentation:** [http://localhost:9000/docs](http://localhost:9000/docs)
 
 ---
 
-### Opção 2: Docker Compose
+## Running Automated Tests
 
-Se preferir rodar em containers isolados:
+The repository includes a suite of functional security tests written in `pytest` verifying both vulnerable and secured endpoints.
 
-```bash
-docker compose up -d
-docker compose exec ollama ollama pull tinyllama
-```
-Acesse a UI na porta configurada no seu docker-compose.
-
----
-
-## 🧪 Como Rodar Testes Automatizados
-
-O laboratório inclui uma suite de testes automatizados com **pytest** validando a eficácia das mitigações em cada endpoint seguro vs vulnerável.
+To execute the test suite, ensure your virtual environment is active and run:
 
 ```bash
-# Com o ambiente virtual ativo na pasta backend
 pytest -v tests/
 ```
 
 ---
 
-## 📋 Monitoramento Forense e Auditoria
+## Incident Audit Logging
 
-Todas as requisições, detecções e ações de bloqueio geram logs detalhados e estruturados na pasta `/logs/audit.jsonl`. Eles podem ser facilmente consumidos por ferramentas de SIEM ou analisados em tempo real no terminal:
+All system events, threat detections, and policy enforcement blocks are logged as structured JSON Lines (JSONL) inside `/logs/audit.jsonl`. 
+
+To stream and parse the audit logs in real-time, execute:
 
 ```bash
 tail -f logs/audit.jsonl | python3 -m json.tool
@@ -125,6 +120,6 @@ tail -f logs/audit.jsonl | python3 -m json.tool
 
 ---
 
-## 🛡️ Aviso Legal e Uso Ético
+## Disclaimer
 
-> **IMPORTANTE:** Este software foi desenvolvido com propósito estritamente educacional para treinamento de desenvolvedores, analistas de AppSec, auditores de segurança e engenheiros de IA. Ele contém vulnerabilidades intencionais e simuladas. **Nunca utilize técnicas expostas aqui em sistemas de terceiros ou em ambientes produtivos.** Todos os dados gerados, processados e exibidos são sintéticos.
+This software is designed solely for educational, training, and research purposes. It contains deliberately insecure software components designed to demonstrate security vulnerabilities in Large Language Models. Do not deploy this application on production networks or expose it to public networks. All data, employees, and corporate profiles managed by this laboratory are entirely synthetic.
