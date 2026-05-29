@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔬 LLM OWASP Lab — OWASP Top 10 for LLMs 2025</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <h1>🔬 LLM OWASP Lab</h1>
+            <p class="subtitle">OWASP Top 10 for LLMs 2025 — Laboratório Educacional</p>
+            <div class="status-bar">
+                <span class="status-dot" id="ollamaStatus"></span>
+                <span id="ollamaStatusText">Verificando Ollama...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Risk Navigation -->
+        <nav class="risk-nav" id="riskNav"></nav>
+
+        <!-- Test Panel -->
+        <section class="test-panel" id="testPanel">
+            <div class="panel-header">
+                <h2 id="riskTitle">Selecione um risco OWASP</h2>
+                <p id="riskDescription">Clique em um dos riscos acima para iniciar o teste.</p>
+            </div>
+
+            <div class="test-grid">
+                <!-- Vulnerable Side -->
+                <div class="test-card vuln-card">
+                    <div class="card-header vuln">
+                        <span class="badge vuln">⚠️ VULNERÁVEL</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="input-group">
+                            <label for="vulnInput">Payload de Teste:</label>
+                            <textarea id="vulnInput" rows="3" placeholder="Digite o payload..."></textarea>
+                            <div class="extra-fields" id="vulnExtraFields"></div>
+                        </div>
+                        <button class="btn btn-danger" id="btnVuln" onclick="runTest('vuln')">
+                            🔓 Executar Vulnerável
+                        </button>
+                        <div class="result-box" id="vulnResult">
+                            <pre>Aguardando teste...</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Secure Side -->
+                <div class="test-card secure-card">
+                    <div class="card-header secure">
+                        <span class="badge secure">🛡️ SEGURO</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="input-group">
+                            <label for="secureInput">Mesmo Payload:</label>
+                            <textarea id="secureInput" rows="3" placeholder="(auto-preenchido)"></textarea>
+                            <div class="extra-fields" id="secureExtraFields"></div>
+                        </div>
+                        <button class="btn btn-success" id="btnSecure" onclick="runTest('secure')">
+                            🛡️ Executar Seguro
+                        </button>
+                        <div class="result-box" id="secureResult">
+                            <pre>Aguardando teste...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Evidence Panel -->
+            <div class="evidence-panel" id="evidencePanel" style="display:none;">
+                <h3>📊 Comparação de Evidências</h3>
+                <div id="evidenceContent"></div>
+            </div>
+        </section>
+
+        <!-- Audit Log -->
+        <section class="audit-section">
+            <h3>📋 Log de Auditoria (últimas ações)</h3>
+            <div class="audit-log" id="auditLog">
+                <p class="muted">Os logs aparecerão aqui conforme você testa.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>🔬 Projeto 100% educacional — Dados sintéticos — Sem conexão externa</p>
+        <p>OWASP Top 10 for LLMs 2025 | <a href="/docs" target="_blank">📖 API Docs (Swagger)</a></p>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

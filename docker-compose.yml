@@ -1,0 +1,64 @@
+##############################################################
+# LLM OWASP Lab - Docker Compose
+# Educacional: sistema vulnerável por design para estudo
+# SEM internet, SEM dados reais, SEM credenciais reais
+##############################################################
+version: "3.9"
+
+services:
+  # ── LLM Backend (Ollama) ──────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: llm-owasp-ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Para GPU NVIDIA (descomente se disponível):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # ── Backend FastAPI ───────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: llm-owasp-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./frontend:/app/static
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./seed:/app/seed
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - DATABASE_URL=sqlite:///app/data/lab.db
+      - LOG_PATH=/app/logs/audit.jsonl
+      - ENVIRONMENT=lab
+      - MODEL_NAME=tinyllama
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  ollama_data:
+    driver: local
